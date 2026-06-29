@@ -1,0 +1,12 @@
+# Configuración de Netlify — sitio estático (solo HTML)
+[build]
+  publish = "."
+  command = ""
+
+# Cabeceras de seguridad básicas
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "no-referrer-when-downgrade"

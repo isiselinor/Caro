@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Donaciones — Transparencia del Fondo</title>
+<style>
+  :root{
+    --azul:#1f3864; --azul2:#2e4a7d; --celeste:#d9e1f2; --crema:#fff8ec;
+    --verde:#1a7a4c; --rojo:#b42318; --amar:#fbbf24; --gris:#5b6472;
+    --borde:#e3e8f0; --sombra:0 2px 10px rgba(31,56,100,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       color:#1d2433;background:#f4f6fb;line-height:1.5}
+  a{color:var(--azul2)}
+  .wrap{max-width:980px;margin:0 auto;padding:0 16px 56px}
+  header{background:linear-gradient(135deg,var(--azul),var(--azul2));color:#fff;
+         padding:26px 16px;text-align:center}
+  header h1{margin:0 0 4px;font-size:1.5rem}
+  header p{margin:0;opacity:.9;font-size:.95rem}
+  .btn-donar{display:inline-block;margin-top:16px;background:var(--amar);color:#3a2b00;
+    font-weight:800;font-size:1.05rem;padding:13px 30px;border-radius:999px;text-decoration:none;
+    box-shadow:0 4px 14px rgba(0,0,0,.18);transition:transform .12s}
+  .btn-donar:hover{transform:translateY(-2px)}
+  .updated{font-size:.8rem;opacity:.8;margin-top:12px}
+  section{background:#fff;border:1px solid var(--borde);border-radius:14px;
+    padding:20px;margin-top:20px;box-shadow:var(--sombra)}
+  h2{margin:0 0 14px;font-size:1.15rem;color:var(--azul)}
+  /* Total global */
+  .global{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:10px;align-items:center;text-align:center}
+  .gbox{padding:14px 8px;border-radius:12px;background:var(--celeste)}
+  .gbox .lbl{font-size:.78rem;color:var(--gris);text-transform:uppercase;letter-spacing:.04em}
+  .gbox .val{font-size:1.5rem;font-weight:800;color:var(--azul);margin-top:4px}
+  .gbox.saldo{background:#eafaf1}
+  .gbox.saldo .val{color:var(--verde)}
+  .gbox.saldo.neg .val{color:var(--rojo)}
+  .op{font-size:1.6rem;font-weight:800;color:var(--gris)}
+  /* Monedas */
+  .monedas{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .mcard{border:1px solid var(--borde);border-radius:12px;padding:14px;background:var(--crema)}
+  .mcard .code{font-weight:800;color:var(--azul);font-size:1rem}
+  .mcard .orig{font-size:1.35rem;font-weight:800;margin:6px 0 2px}
+  .mcard .usd{color:var(--gris);font-size:.95rem}
+  .mcard .cnt{color:var(--gris);font-size:.8rem;margin-top:6px}
+  /* Buscador */
+  .search input{width:100%;padding:12px 14px;border:1px solid var(--borde);border-radius:10px;font-size:1rem}
+  .hint{color:var(--gris);font-size:.85rem;margin:8px 2px 0}
+  .res{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .drow{border:1px solid var(--borde);border-radius:10px;padding:10px 12px;display:flex;
+    justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .drow .who{font-weight:700}
+  .drow .meta{font-size:.85rem;color:var(--gris)}
+  .badge{font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+  .badge.ok{background:#eafaf1;color:var(--verde)}
+  .badge.pend{background:#fff4e5;color:#9a6700}
+  /* Egresos accordion */
+  .acc{border:1px solid var(--borde);border-radius:10px;margin-bottom:10px;overflow:hidden}
+  .acc summary{cursor:pointer;list-style:none;padding:13px 16px;display:flex;justify-content:space-between;
+    align-items:center;background:#fafbfe;font-weight:700;color:var(--azul)}
+  .acc summary::-webkit-details-marker{display:none}
+  .acc summary .tot{color:var(--verde);font-weight:800}
+  .acc[open] summary{border-bottom:1px solid var(--borde)}
+  .erow{display:flex;justify-content:space-between;gap:10px;padding:11px 16px;border-top:1px dashed var(--borde)}
+  .erow:first-child{border-top:none}
+  .erow .izq .com{font-weight:600}
+  .erow .izq .sub{font-size:.82rem;color:var(--gris)}
+  .erow .der{text-align:right}
+  .erow .der .usd{font-weight:800;font-size:1.05rem;color:var(--azul)}
+  .erow .der .ref{font-size:.78rem;color:var(--gris)}
+  .total-egresos{text-align:right;font-weight:800;color:var(--azul);margin-top:6px;font-size:1.05rem}
+  footer{text-align:center;color:var(--gris);font-size:.9rem;margin-top:30px;padding:0 16px}
+  footer a{font-weight:700}
+  .loading,.error{text-align:center;color:var(--gris);padding:30px}
+  .error{color:var(--rojo)}
+  @media(max-width:640px){
+    .global{grid-template-columns:1fr;gap:8px}
+    .op{display:none}
+    .gbox{display:flex;justify-content:space-between;align-items:center;text-align:left}
+    .gbox .val{font-size:1.25rem}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>💛 Fondo de Donaciones — Transparencia</h1>
+  <p>Todo el dinero se consolida en un único fondo en dólares (USD)</p>
+  <a class="btn-donar" href="https://forms.gle/KNwUvGybvkuLByYz5" target="_blank" rel="noopener">Quiero donar</a>
+  <div class="updated" id="updated"></div>
+</header>
+
+<div class="wrap">
+
+  <section id="globalSec">
+    <h2>Total global en dólares</h2>
+    <div id="global" class="loading">Cargando…</div>
+  </section>
+
+  <section>
+    <h2>Recaudado por moneda</h2>
+    <div id="monedas" class="loading">Cargando…</div>
+  </section>
+
+  <section class="search">
+    <h2>Buscar mi donación</h2>
+    <input id="q" type="text" placeholder="Escribí tu nombre completo…" autocomplete="off" />
+    <div class="hint">Mostramos método, monto, fecha, código y estado (✓ Verificada / ⏳ Pendiente).</div>
+    <div id="resultados" class="res"></div>
+  </section>
+
+  <section>
+    <h2>En qué se gastó el dinero</h2>
+    <div id="egresos" class="loading">Cargando…</div>
+    <div id="totalEgresos" class="total-egresos"></div>
+  </section>
+
+  <footer>
+    <p>Sistema creado por <a href="https://www.instagram.com/isiselinor/" target="_blank" rel="noopener">Isis Elinor</a><br/>
+    Responsable de la recaudación y administración: <strong>Caro Clack</strong></p>
+  </footer>
+</div>
+
+<script>
+/* ============================================================
+   CONFIG — pegá acá la URL de tu App Web de Apps Script.
+   (Implementar → Nueva implementación → App web → "Cualquier persona")
+   Debe terminar en /exec
+   ============================================================ */
+var APP_SCRIPT_URL = "PEGAR_AQUI_LA_URL_DEL_APPS_SCRIPT_/exec";
+
+/* ---------- Utilidades ---------- */
+var fmtUSD = new Intl.NumberFormat('es-AR',{style:'currency',currency:'USD',maximumFractionDigits:2});
+function money(n){ return (n==null||isNaN(n)) ? '—' : fmtUSD.format(n); }
+function moneyCur(n,code){
+  if(n==null||isNaN(n)) return '—';
+  try{ return new Intl.NumberFormat('es-AR',{style:'currency',currency:code,maximumFractionDigits:2}).format(n); }
+  catch(e){ return new Intl.NumberFormat('es-AR',{maximumFractionDigits:2}).format(n)+' '+code; }
+}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim(); }
+
+/* ---------- JSONP ---------- */
+function jsonp(url, cb){
+  var name = '__don_cb_' + Math.floor(Math.random()*1e9);
+  var s = document.createElement('script');
+  var timer = setTimeout(function(){ cleanup(); cb({ok:false,error:'Tiempo de espera agotado.'}); }, 15000);
+  function cleanup(){ clearTimeout(timer); delete window[name]; if(s.parentNode) s.parentNode.removeChild(s); }
+  window[name] = function(data){ cleanup(); cb(data); };
+  s.onerror = function(){ cleanup(); cb({ok:false,error:'No se pudo conectar con el script. Revisá la URL y que esté publicado para "Cualquier persona".'}); };
+  s.src = url + (url.indexOf('?')>-1?'&':'?') + 'callback=' + name + '&t=' + Date.now();
+  document.body.appendChild(s);
+}
+
+var DATA = null;
+
+/* ---------- Render ---------- */
+function render(d){
+  DATA = d;
+  document.getElementById('updated').textContent = 'Actualizado: ' + (d.updated||'—');
+
+  // Total global
+  var saldoNeg = d.totals.saldoUSD < 0;
+  document.getElementById('global').innerHTML =
+    '<div class="global">' +
+      '<div class="gbox"><div class="lbl">Total recaudado</div><div class="val">'+money(d.totals.recaudadoUSD)+'</div></div>' +
+      '<div class="op">−</div>' +
+      '<div class="gbox"><div class="lbl">Egresos</div><div class="val">'+money(d.totals.egresosUSD)+'</div></div>' +
+      '<div class="op">=</div>' +
+      '<div class="gbox saldo'+(saldoNeg?' neg':'')+'"><div class="lbl">Saldo global</div><div class="val">'+money(d.totals.saldoUSD)+'</div></div>' +
+    '</div>';
+
+  // Monedas
+  var mh = (d.porMoneda||[]).map(function(m){
+    return '<div class="mcard">'+
+      '<div class="code">'+esc(m.label||m.code)+'</div>'+
+      '<div class="orig">'+moneyCur(m.original,m.code)+'</div>'+
+      '<div class="usd">≈ '+money(m.usd)+'</div>'+
+      '<div class="cnt">'+m.count+' donación'+(m.count===1?'':'es')+' verificada'+(m.count===1?'':'s')+'</div>'+
+    '</div>';
+  }).join('');
+  document.getElementById('monedas').innerHTML = mh ? '<div class="monedas">'+mh+'</div>' :
+    '<div class="hint">Todavía no hay donaciones verificadas.</div>';
+
+  // Egresos por categoría
+  var eg = d.egresosPorCategoria||[];
+  if(!eg.length){
+    document.getElementById('egresos').innerHTML = '<div class="hint">Todavía no se cargaron egresos.</div>';
+  } else {
+    document.getElementById('egresos').innerHTML = eg.map(function(c){
+      var rows = c.items.map(function(it){
+        return '<div class="erow">'+
+          '<div class="izq"><div class="com">'+esc(it.comercio||'(sin comercio)')+'</div>'+
+            '<div class="sub">'+esc(it.fecha||'')+(it.descripcion?' · '+esc(it.descripcion):'')+'</div></div>'+
+          '<div class="der"><div class="usd">'+money(it.usd)+'</div>'+
+            '<div class="ref">'+moneyCur(it.original,it.moneda)+'</div></div>'+
+        '</div>';
+      }).join('');
+      return '<details class="acc"><summary><span>'+esc(c.categoria)+'</span><span class="tot">'+money(c.totalUSD)+'</span></summary>'+rows+'</details>';
+    }).join('');
+  }
+  document.getElementById('totalEgresos').textContent = 'Total gastado: ' + money(d.totals.egresosUSD);
+
+  renderSearch();
+}
+
+/* ---------- Buscador ---------- */
+function renderSearch(){
+  var q = norm(document.getElementById('q').value);
+  var cont = document.getElementById('resultados');
+  if(!DATA || !DATA.donaciones){ cont.innerHTML=''; return; }
+  if(q.length < 2){ cont.innerHTML = '<div class="hint">Escribí al menos 2 letras de tu nombre.</div>'; return; }
+  var matches = DATA.donaciones.filter(function(x){ return norm(x.nombre).indexOf(q) !== -1; });
+  if(!matches.length){ cont.innerHTML = '<div class="hint">No encontramos donaciones con ese nombre.</div>'; return; }
+  cont.innerHTML = matches.slice(0,50).map(function(x){
+    var badge = x.verificada ? '<span class="badge ok">✓ Verificada</span>' : '<span class="badge pend">⏳ Pendiente</span>';
+    return '<div class="drow">'+
+      '<div><div class="who">'+esc(x.nombre||'—')+'</div>'+
+        '<div class="meta">'+esc(x.metodo||'')+' · '+moneyCur(x.monto,x.moneda)+' · '+esc(x.fecha||'')+
+        (x.codigo?' · cód. '+esc(x.codigo):'')+'</div></div>'+
+      badge+
+    '</div>';
+  }).join('');
+}
+
+document.getElementById('q').addEventListener('input', renderSearch);
+
+/* ---------- Carga inicial ---------- */
+(function init(){
+  if(APP_SCRIPT_URL.indexOf('PEGAR_AQUI') !== -1){
+    document.getElementById('global').innerHTML =
+      '<div class="error">Falta configurar la URL del Apps Script en <code>index.html</code> (variable APP_SCRIPT_URL).</div>';
+    document.getElementById('monedas').innerHTML='';
+    document.getElementById('egresos').innerHTML='';
+    return;
+  }
+  jsonp(APP_SCRIPT_URL, function(d){
+    if(!d || !d.ok){
+      document.getElementById('global').innerHTML = '<div class="error">'+esc(d&&d.error||'Error al cargar los datos.')+'</div>';
+      document.getElementById('monedas').innerHTML='';
+      document.getElementById('egresos').innerHTML='';
+      return;
+    }
+    render(d);
+  });
+})();
+</script>
+</body>
+</html>
